@@ -111,21 +111,24 @@ def process_crucial_items(response):
 class Logger:
     def __init__(self, path):
         self.path = path
-        os.makedirs(path, exist_ok=True)
-        
-    def __call__(self, text, filename = "log.txt", verbose = True):
-        if verbose:
-            print(text)
-        with open(self.path + "/" + filename, "a") as file:
+        # 如果传进来的是目录名（或没有扩展名），就当目录用
+        # 在目录里写 run.log
+        if (os.path.isdir(path)) or (os.path.splitext(path)[1] == ""):
+            os.makedirs(path, exist_ok=True)
+            self.filepath = os.path.join(path, "run.log")
+        else:
+            # 传的是文件路径
+            parent = os.path.dirname(path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            self.filepath = path
+
+    def __call__(self, text):
+        # 用 utf-8 写，遇到奇怪字符也不崩
+        with open(self.filepath, "a", encoding="utf-8", errors="replace") as file:
             file.write(text + "\n")
-            
-    def to_json(self, obj, filename = "history.json"):
-        try:
-            with open(self.path + "/" + filename, "w") as file:
-                json.dump(obj, file)
-        except:
-            raise "Object isn't json serializible"
-        
+        print(text)
+
 def remove_equals(graph):
     graph_copy = deepcopy(graph)
     for triplet in graph_copy:
